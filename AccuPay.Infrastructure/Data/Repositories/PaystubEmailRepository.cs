@@ -21,6 +21,10 @@ namespace AccuPay.Infrastructure.Data
 
         public async Task SetStatusToFailed(int paystubEmailId, string errorLogMessage)
         {
+            // A previous save on this context (e.g. Finish) may have failed and left its changes
+            // pending; drop them so they don't make this save fail too and leave the row stuck on PROCESSING.
+            DiscardPendingChanges();
+
             var paystubEmail = await _context.PaystubEmails
                 .FirstOrDefaultAsync(x => x.RowID == paystubEmailId);
 
@@ -62,6 +66,27 @@ namespace AccuPay.Infrastructure.Data
                 _context.PaystubEmailHistories.Add(paystubEmailHistory);
                 _context.PaystubEmails.Remove(paystubEmail);
                 await _context.SaveChangesAsync();
+            }
+        }
+
+        // EF Core 2.2 has no ChangeTracker.Clear(), so reset each pending entry by hand.
+        private void DiscardPendingChanges()
+        {
+            var entries = _context.ChangeTracker.Entries()
+                .Where(e => e.State != EntityState.Unchanged && e.State != EntityState.Detached)
+                .ToList();
+
+            foreach (var entry in entries)
+            {
+                if (entry.State == EntityState.Added)
+                {
+                    entry.State = EntityState.Detached;
+                }
+                else
+                {
+                    entry.CurrentValues.SetValues(entry.OriginalValues);
+                    entry.State = EntityState.Unchanged;
+                }
             }
         }
 

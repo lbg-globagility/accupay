@@ -169,12 +169,16 @@ namespace AccupayWindowsService
             }
             catch (Exception ex)
             {
+                // EF wraps the real DB error (unknown column, data too long, ...) in an inner exception.
+                var rootMessage = ex.GetBaseException().Message;
+
                 WriteToFile(ex.Message);
+                if (rootMessage != ex.Message) WriteToFile($"Inner exception: {rootMessage}");
                 WriteToFile(ex.StackTrace);
 
                 if (paystubEmail != null)
                 {
-                    string validationErrorMessage = $"[System Error] {ex.Message}";
+                    string validationErrorMessage = $"[System Error] {rootMessage}";
                     await dataService.SetStatusToFailed(paystubEmail.RowID, validationErrorMessage);
                 }
             }
@@ -252,7 +256,7 @@ namespace AccupayWindowsService
 
             SendWithCc(employee.EmailAddress, _emailConfig.DailyAttendanceReportCcEmails, subject, body, attachments, paystubEmailLog);
 
-            await dataService.Finish(paystubEmail.RowID, fileName, employee.EmailAddress);
+            await FinishAfterSentAsync(dataService, paystubEmail.RowID, fileName, employee.EmailAddress);
         }
 
         private async Task SendAccessOffshoringPayslipEmail(
@@ -304,7 +308,28 @@ namespace AccupayWindowsService
 
             SendWithCc(employee.EmailAddress, _emailConfig.PayslipCcEmails, subject, body, attachments, paystubEmailLog);
 
-            await dataService.Finish(paystubEmail.RowID, fileName, employee.EmailAddress);
+            await FinishAfterSentAsync(dataService, paystubEmail.RowID, fileName, employee.EmailAddress);
+        }
+
+        // Moves the queued email to history once it has been sent. The email is already delivered at
+        // this point, so a failure here is flagged as such; otherwise it looks like a send failure and
+        // someone may queue it again, sending a duplicate.
+        private async Task FinishAfterSentAsync(
+            IPaystubEmailDataService dataService,
+            int paystubEmailId,
+            string fileName,
+            string emailAddress)
+        {
+            try
+            {
+                await dataService.Finish(paystubEmailId, fileName, emailAddress);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception(
+                    $"Email was sent to {emailAddress} but saving the email history failed: {ex.GetBaseException().Message}",
+                    ex);
+            }
         }
 
         private void SendWithCc(
@@ -426,7 +451,7 @@ namespace AccupayWindowsService
 
             SendWithCc(emailAddress, _emailConfig.PayslipCcEmails, subject, body, attachments, paystubEmailLog);
 
-            await dataService.Finish(paystubEmail.RowID, fileName, emailAddress);
+            await FinishAfterSentAsync(dataService, paystubEmail.RowID, fileName, emailAddress);
         }
 
         private string GetErrorMessage(
