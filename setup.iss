@@ -275,7 +275,7 @@ begin
 
   { Set initial values (optional) }
   begin    
-    if RegQueryStringValue(HKEY_LOCAL_MACHINE, 'SOFTWARE\Globagility\DBConn\GoldWings',
+    if RegQueryStringValue(HKEY_LOCAL_MACHINE, 'SOFTWARE\Globagility\DBConn\AccessOffshoring',
        'server', serverName) then
     begin
     end;
@@ -283,7 +283,7 @@ begin
   Page.Values[0] := ExpandConstant(serverName);
 
   begin    
-    if RegQueryStringValue(HKEY_LOCAL_MACHINE, 'SOFTWARE\Globagility\DBConn\GoldWings',
+    if RegQueryStringValue(HKEY_LOCAL_MACHINE, 'SOFTWARE\Globagility\DBConn\AccessOffshoring',
        'database', databaseName) then
     begin
     end;
@@ -296,11 +296,11 @@ end;
 Root: HKLM; Subkey: "SOFTWARE\Globagility";
 Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn";
 
-Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\GoldWings";  Flags: createvalueifdoesntexist;	ValueType: string; ValueName: "server"; ValueData: "{code:GetHost}"
-Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\GoldWings";  Flags: createvalueifdoesntexist;	ValueType: string; ValueName: "database"; ValueData: "{code:GetDatabase}"
-Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\GoldWings";  Flags: createvalueifdoesntexist;	ValueType: string; ValueName: "user id"; ValueData: "root"
-Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\GoldWings";  Flags: createvalueifdoesntexist;	ValueType: string; ValueName: "password"; ValueData: "globagility"
-Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\GoldWings";  ValueType: string; ValueName: "apppath"; ValueData: "{app}"
+Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\AccessOffshoring";  Flags: createvalueifdoesntexist;	ValueType: string; ValueName: "server"; ValueData: "{code:GetHost}"
+Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\AccessOffshoring";  Flags: createvalueifdoesntexist;	ValueType: string; ValueName: "database"; ValueData: "{code:GetDatabase}"
+Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\AccessOffshoring";  Flags: createvalueifdoesntexist;	ValueType: string; ValueName: "user id"; ValueData: "root"
+Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\AccessOffshoring";  Flags: createvalueifdoesntexist;	ValueType: string; ValueName: "password"; ValueData: "globagility"
+Root: HKLM; Subkey: "SOFTWARE\Globagility\DBConn\AccessOffshoring";  ValueType: string; ValueName: "apppath"; ValueData: "{app}"
 
 Root: "HKLM"; Subkey: "SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers\";  Flags: createvalueifdoesntexist;	ValueType: String; ValueName: "{app}\{#MyAppExeName}"; ValueData: "RUNASADMIN";
 

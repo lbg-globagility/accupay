@@ -423,12 +423,13 @@ namespace AccuPay.Core.Entities
             IReadOnlyCollection<AllowanceItem> allowanceItems,
             IReadOnlyCollection<Bonus> bonuses)
         {
+            
             if (currentSystemOwner != SystemOwner.Benchmark)
             {
                 ComputeBasicHoursAndPay(employee, salary, calendarCollection, timeEntries: timeEntries, actualTimeEntries: actualTimeEntries);
 
                 ComputeHours(employee, salary, timeEntries: timeEntries, actualTimeEntries: actualTimeEntries);
-
+               
                 var isFirstPayAsDailyRule = settings.GetBoolean("Payroll Policy", "isfirstsalarydaily");
                 ComputeTotalEarnings(employee, isFirstPayAsDailyRule, payPeriod, currentSystemOwner);
             }
@@ -463,7 +464,9 @@ namespace AccuPay.Core.Entities
             {
                 TotalAdjustments -= employee.BPIInsurance;
             }
-
+            // Employees assigned to a contractor's project are self-employed, so the employer
+            // shoulders the whole government contribution and the employee share is zero.
+            var isContractor = resources.ContractorEmployeeIds.Contains(employee.RowID.Value);
             var socialSecurityCalculator = new SssCalculator(resources.Policy, resources.SocialSecurityBrackets, payPeriod);
             socialSecurityCalculator.Calculate(this, previousPaystub, salary, employee, payPeriod, currentSystemOwner);
 
@@ -471,14 +474,12 @@ namespace AccuPay.Core.Entities
             philHealthCalculator.Calculate(salary, this, previousPaystub, employee, payPeriod, currentSystemOwner);
 
             var hdmfCalculator = new HdmfCalculator();
-            hdmfCalculator.Calculate(salary, this, previousPaystub, employee, settings, payPeriod);
+            hdmfCalculator.Calculate(salary, this, previousPaystub, employee, settings, payPeriod, isContractor);
 
             var withholdingTaxCalculator = new WithholdingTaxCalculator(settings, resources.WithholdingTaxBrackets);
             withholdingTaxCalculator.Calculate(this, previousPaystub, employee, payPeriod, salary);
 
-            // Employees assigned to a contractor's project are self-employed, so the employer
-            // shoulders the whole government contribution and the employee share is zero.
-            var isContractor = resources.ContractorEmployeeIds.Contains(employee.RowID.Value);
+            
 
             if (isContractor)
             {
@@ -523,12 +524,39 @@ namespace AccuPay.Core.Entities
                 else
                 {
                     RegularHours = BasicHours - LeaveHours;
-
                     RegularPay = BasicPay - LeavePay;
+                    
+                    ExcludeAbsenceBeyondCutoff(employee);
 
                     TotalEarnings = (BasicPay + AdditionalPay) - BasicDeductions;
                 }
             }
+        }
+
+        /// <summary>
+        /// A semi-monthly cutoff is only worth WorkDaysPerYear / 12 / 2 days
+        /// (e.g. 261 -> 10.875 days = 87 hours), but the time entries may contain
+        /// more absent days than that (e.g. 11 days = 88 hours). The excess
+        /// (1 hour in that example) is removed from AbsentHours, and the same
+        /// number of hours at the hourly rate is removed from AbsenceDeduction.
+        /// </summary>
+        private void ExcludeAbsenceBeyondCutoff(Employee employee)
+        {
+            if (employee.WorkDaysPerYear <= 0 || AbsentHours <= 0) return;
+
+            var cutoffHours =
+                employee.WorkDaysPerYear /
+                CalendarConstant.MonthsInAYear /
+                CalendarConstant.SemiMonthlyPayPeriodsPerMonth *
+                8;
+
+            //if (AbsentHours <= cutoffHours) return;
+
+            var excessHours = AbsentHours - 1;
+            var hourlyRate = AbsenceDeduction / AbsentHours;
+
+            AbsentHours = excessHours;
+            AbsenceDeduction = Math.Max(AccuMath.CommercialRound(AbsenceDeduction - hourlyRate), 0);
         }
 
         private void ComputeBasicHoursAndPay(

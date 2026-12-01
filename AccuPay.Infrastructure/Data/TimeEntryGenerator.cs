@@ -69,8 +69,15 @@ namespace AccuPay.Infrastructure.Data
                 .Where(o => o.EmployeeID == employee.RowID)
                 .ToList();
 
-            var leavesInCutoff = resources.Leaves.Where(l => l.EmployeeID == employee.RowID)
+            var employeeLeaves = resources.Leaves.Where(l => l.EmployeeID == employee.RowID).ToList();
+
+            var leavesInCutoff = employeeLeaves
                 .Where(l => l.LeaveType != "Leave w/o Pay")
+                .ToList();
+
+            var approvedLeavesWithoutPayInCutoff = employeeLeaves
+                .Where(l => l.LeaveType == "Leave w/o Pay")
+                .Where(l => l.IsApproved)
                 .ToList();
 
             ICollection<AgencyFee> agencyFees = resources.AgencyFees
@@ -164,7 +171,8 @@ namespace AccuPay.Infrastructure.Data
                         branchId,
                         tripTicketsForDate,
                         resources.RouteRates,
-                        salaries2: salaries2);
+                        salaries2: salaries2,
+                        hasApprovedLeaveWithoutPay: approvedLeavesWithoutPayInCutoff.Any(l => l.StartDate == currentDate));
 
                     if (payrate.IsRegularHoliday)
                     {

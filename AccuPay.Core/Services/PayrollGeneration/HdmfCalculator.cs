@@ -11,7 +11,7 @@ namespace AccuPay.Core.Services
 
         private const decimal StandardEmployerContribution = 200;
 
-        public void Calculate(Salary salary, Paystub paystub, Paystub previousPaystub, Employee employee, ListOfValueCollection settings, PayPeriod payperiod)
+        public void Calculate(Salary salary, Paystub paystub, Paystub previousPaystub, Employee employee, ListOfValueCollection settings, PayPeriod payperiod, bool isContractor)
         {
             // Reset HDMF contribution
             paystub.HdmfEmployeeShare = 0;
@@ -62,7 +62,7 @@ namespace AccuPay.Core.Services
                             paystub.HdmfEmployerShare = employerShare;
                         }
                     }
-                    if (!payperiod.IsFirstHalf && previousPaystub == null)
+                    if (!payperiod.IsFirstHalf && previousPaystub == null && !isContractor)
                     {
                         paystub.HdmfEmployeeShare = employeeShare;
                         paystub.HdmfEmployerShare = employerShare;

@@ -3,6 +3,7 @@ using AccuPay.Core.Enums;
 using AccuPay.Core.Helpers;
 using AccuPay.Core.Interfaces;
 using AccuPay.Utilities;
+using System;
 using System.Linq;
 
 namespace AccuPay.Core.Services
@@ -57,8 +58,12 @@ namespace AccuPay.Core.Services
             var employerShare = halfContribution;
             if (!payperiod.IsFirstHalf && previousPaystub != null)
             {
-                employeeShare = employeeShare - previousPaystub.PhilHealthEmployeeShare;
-                employerShare = employerShare - previousPaystub.PhilHealthEmployerShare;
+                if (salary.AutoComputePhilHealthContribution)
+                {
+                    employeeShare = employeeShare - previousPaystub.PhilHealthEmployeeShare;
+                    employerShare = employerShare - previousPaystub.PhilHealthEmployerShare;
+                }
+                
             }
 
             // Account for any division loss by putting the missing value to the employer's share
@@ -180,7 +185,15 @@ namespace AccuPay.Core.Services
                     basisPay = paystub.BasicPay;
                     if (!payperiod.IsFirstHalf)
                     {
-                        basisPay += (previousPaystub?.BasicPay ?? 0);
+                        if (previousPaystub == null)
+                        {
+                            basisPay = paystub.TotalEarnings;
+                        }
+                        else
+                        {
+                            basisPay += (previousPaystub?.BasicPay ?? 0);
+                        }
+                            
                     }
                     break;
                 default:

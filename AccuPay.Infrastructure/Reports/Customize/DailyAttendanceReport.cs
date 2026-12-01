@@ -341,15 +341,15 @@ namespace AccuPay.Infrastructure.Reports.Customize
             SetTimeCell(worksheet.Cells[$"B{rowIndex}"], timeLog?.TimeIn);
             worksheet.Cells[$"B{rowIndex}"].Style.Font.Color.SetColor(TimeInFontColor);
             SetTimeCell(worksheet.Cells[$"C{rowIndex}"], timeLog?.TimeOut);
-            SetElapsedFormula(worksheet.Cells[$"D{rowIndex}"], $"IF(OR(B{rowIndex}=\"\",C{rowIndex}=\"\"),\"\",(C{rowIndex}-B{rowIndex})-N{rowIndex})");
+            SetElapsedFormula(worksheet.Cells[$"D{rowIndex}"], $"IF(OR(B{rowIndex}=\"\",C{rowIndex}=\"\"),\"\",MOD(C{rowIndex}-B{rowIndex},1)-N{rowIndex})");
 
-            SetElapsedFormula(worksheet.Cells[$"G{rowIndex}"], $"IF(OR(E{rowIndex}=\"\",F{rowIndex}=\"\"),\"\",F{rowIndex}-E{rowIndex})");
+            SetElapsedFormula(worksheet.Cells[$"G{rowIndex}"], $"IF(OR(E{rowIndex}=\"\",F{rowIndex}=\"\"),\"\",MOD(F{rowIndex}-E{rowIndex},1))");
 
             var (lunchOut, lunchIn) = GetLunchTimes(timeLog, shift);
 
             SetTimeCell(worksheet.Cells[$"L{rowIndex}"], lunchOut);
             SetTimeCell(worksheet.Cells[$"M{rowIndex}"], lunchIn);
-            SetElapsedFormula(worksheet.Cells[$"N{rowIndex}"], $"IF(OR(L{rowIndex}=\"\",M{rowIndex}=\"\"),0,M{rowIndex}-L{rowIndex})");
+            SetElapsedFormula(worksheet.Cells[$"N{rowIndex}"], $"IF(OR(L{rowIndex}=\"\",M{rowIndex}=\"\"),0,MOD(M{rowIndex}-L{rowIndex},1))");
             worksheet.Cells[$"N{rowIndex}"].Style.Font.Color.SetColor(LunchTotalFontColor);
         }
 

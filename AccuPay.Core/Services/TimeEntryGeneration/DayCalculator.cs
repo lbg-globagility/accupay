@@ -48,7 +48,8 @@ namespace AccuPay.Core.Services
             int? branchId,
             ICollection<TripTicket> tripTickets,
             IReadOnlyCollection<RoutePayRate> routeRates,
-            IList<Salary2> salaries2 = null)
+            IList<Salary2> salaries2 = null,
+            bool hasApprovedLeaveWithoutPay = false)
         {
             var timeEntry = oldTimeEntries.Where(t => t.Date == currentDate).SingleOrDefault();
 
@@ -88,7 +89,7 @@ namespace AccuPay.Core.Services
 
             var hasWorkedLastDay = PayrollTools.HasWorkedLastWorkingDay(currentDate, oldTimeEntries.ToList(), calendarCollection);
 
-            ComputeHours(currentDate, timeEntry, timeLog, officialBusiness, leaves, overtimes, timeAttendanceLogs, breakTimeBrackets, currentShift, hasWorkedLastDay, payrate, tripTickets, routeRates);
+            ComputeHours(currentDate, timeEntry, timeLog, officialBusiness, leaves, overtimes, timeAttendanceLogs, breakTimeBrackets, currentShift, hasWorkedLastDay, payrate, tripTickets, routeRates, hasApprovedLeaveWithoutPay);
             ComputePay(timeEntry, currentDate, currentShift, salary, payrate, hasWorkedLastDay);
 
             return timeEntry;
@@ -107,7 +108,8 @@ namespace AccuPay.Core.Services
             bool hasWorkedLastDay,
             IPayrate payrate,
             ICollection<TripTicket> tripTickets,
-            IReadOnlyCollection<RoutePayRate> routeRates)
+            IReadOnlyCollection<RoutePayRate> routeRates,
+            bool hasApprovedLeaveWithoutPay)
         {
             var previousDay = currentDate.AddDays(-1);
             var calculator = new TimeEntryCalculator();
@@ -152,7 +154,7 @@ namespace AccuPay.Core.Services
 
                     if (dutyPeriod != null)
                     {
-                        ComputeWorkingPeriodHours(timeEntry, leaves, timeAttendanceLogs, breakTimeBrackets, currentShift, calculator, dutyPeriod, timeLog);
+                        ComputeWorkingPeriodHours(timeEntry, leaves, timeAttendanceLogs, breakTimeBrackets, currentShift, calculator, dutyPeriod, timeLog, hasApprovedLeaveWithoutPay);
 
                         ComputeExtraPeriodHours(currentDate, timeEntry, overtimes, currentShift, previousDay, calculator, logPeriod, dutyPeriod);
                     }
@@ -179,7 +181,8 @@ namespace AccuPay.Core.Services
             CurrentShift currentShift,
             TimeEntryCalculator calculator,
             TimePeriod dutyPeriod,
-            TimeLog timeLog)
+            TimeLog timeLog,
+            bool hasApprovedLeaveWithoutPay)
         {
             timeEntry.RegularHours = calculator.ComputeRegularHours(dutyPeriod, currentShift, _policy.ComputeBreakTimeLate);
 
@@ -210,9 +213,14 @@ namespace AccuPay.Core.Services
             UpdateLateHoursByPolicies(timeEntry, timeAttendanceLogs, breakTimeBrackets, currentShift, calculator, coveredPeriod);
 
             timeEntry.ApplyLunchBreakDeviation(timeLog?.LunchOut, timeLog?.LunchIn, currentShift.BreakStartTime, currentShift.BreakLength);
-            //remove the late and undetime
+            // Late is never deducted on its own. Missing hours (late + undertime) are only
+            // reflected as undertime when the employee has an approved Leave w/o Pay for this day.
+            if (hasApprovedLeaveWithoutPay)
+                timeEntry.UndertimeHours += timeEntry.LateHours;
+            else
+                timeEntry.UndertimeHours = 0;
+
             timeEntry.LateHours = 0;
-            timeEntry.UndertimeHours = 0;
             timeEntry.RegularHours = currentShift.WorkingHours - (timeEntry.LateHours + timeEntry.UndertimeHours);
 
             if (leavePeriod != null)
